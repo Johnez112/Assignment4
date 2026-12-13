@@ -1,43 +1,25 @@
 """Assignment 4 - one program, two databases: PostgreSQL (SQL) + MongoDB (NoSQL).
 
-Create a program that uses a NoSQL and an SQL database.
-Add the attached CSV file as data to your databases so that
-1/3 exists in the NoSQL database,
-1/3 exists in the SQL database and
-1/3 exists in both.
-Implement a front where
-a user can search for all data that exists in the databases and individually each database.
-Allow the user to modify the data and implement a replication protocol in your system.
-
-
-DATA PLACEMENT
-  Every CSV row gets a record_id (its row number, 1..18045). record_id is the key in
-  both databases (PostgreSQL primary key, MongoDB _id). Transaction_ID can't be the key
-  because the CSV has 45 exact duplicate rows.
-      record_id % 3 == 1  ->  PostgreSQL only        (6015 rows)
-      record_id % 3 == 2  ->  MongoDB only           (6015 rows)
-      record_id % 3 == 0  ->  both, replicated       (6015 rows)
-  Every copy also stores: version (starts at 1, +1 on each change), last_modified, and
-  replicated (true for the rows that live in both databases).
 
 REPLICATION PROTOCOL  (primary copy, log based)
   1. PostgreSQL is the PRIMARY for replicated records, MongoDB is the REPLICA.
      Every change to a replicated record goes to the primary first, whichever database
-     the user is looking at.
+     the user is looking 
+     
   2. The primary row and an entry in the replication_log table (operation, changed
      fields, new version) are written in ONE PostgreSQL transaction. Either both are
-     saved or neither is, so no change can get lost.
+     saved or neither is, so no change can get lost
+     
   3. The log is applied to MongoDB in log order (log_id). An entry is marked APPLIED
      only after MongoDB has accepted it. If MongoDB is down (or replication is paused)
      the entries stay PENDING and are sent later: from the menu, or when the program
      starts.
   4. Applying is idempotent: the replica only accepts an UPDATE whose version is newer
-     than its own copy, so sending an entry twice or late never rolls data back.
+     than its own copy, so sending an entry twice or late never rolls data back
   5. Anti-entropy: the consistency check compares every replicated record in both
-     databases and can repair the replica from the primary.
+     databases and can repair the replica from the primary
 
-Requirements:  pip install pymongo "psycopg[binary]"
-The CSV file must be in the same folder as this script.
+
 """
 
 import csv
@@ -46,8 +28,7 @@ import glob
 import os
 import re
 
-# If the psycopg-binary DLL is blocked (Windows Smart App Control) psycopg falls back to
-# the libpq.dll that comes with PostgreSQL. Add PostgreSQL's bin folder to PATH so it is found.
+
 if os.name == "nt":
     for pg_bin in sorted(glob.glob(r"C:\Program Files\PostgreSQL\*\bin"), reverse=True):
         os.environ["PATH"] = pg_bin + os.pathsep + os.environ.get("PATH", "")
@@ -112,8 +93,7 @@ replication_paused = False
 
 
 def parse_value(field, text):
-    """Turn text (from the CSV or typed by the user) into the value stored in the databases.
-    Dates and times are kept as ISO strings; empty text means NULL. Raises ValueError."""
+    
     text = (text or "").strip()
     if text == "" or text.upper() == "NULL":
         return None
@@ -130,7 +110,6 @@ def parse_value(field, text):
 
 
 def col(field):
-    """PostgreSQL column name for a field."""
     return sql.Identifier(field.lower())
 
 
@@ -189,9 +168,7 @@ def now_utc():
     return datetime.datetime.now(datetime.timezone.utc)
 
 
-# ---------------------------------------------------------------------------
-# Creating the databases and loading the CSV
-# ---------------------------------------------------------------------------
+
 
 def create_pg_schema():
     columns = sql.SQL(", ").join(
@@ -703,9 +680,7 @@ def delete_menu():
         delete_record(record_id)
 
 
-# ---------------------------------------------------------------------------
-# Replication
-# ---------------------------------------------------------------------------
+
 
 def apply_to_replica(record_id, operation, payload, version):
     if operation == "DELETE":
