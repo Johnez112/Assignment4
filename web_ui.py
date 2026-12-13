@@ -1,12 +1,4 @@
-"""Optional web front end for assignment_4.py (the text menu still works on its own).
 
-All database work is done by the functions in assignment_4.py; this file only shows
-their results in a browser. Messages that assignment_4.py prints (for example the
-replication messages) are shown at the top of the page.
-
-Run:   python web_ui.py      then open  http://127.0.0.1:5000
-Requires Flask:  pip install flask
-"""
 
 import contextlib
 import io
